@@ -1,0 +1,12 @@
+// A five-hit combo. Every third strike adds a critical bonus.
+let hit = 1;
+let power = 8;
+while hit <= 5 {
+    let damage = power + hit * 2;
+    if hit % 3 == 0 {
+        print damage * 2;
+    } else {
+        print damage;
+    }
+    hit = hit + 1;
+}
