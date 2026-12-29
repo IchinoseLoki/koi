@@ -1,31 +1,56 @@
 ![Koi · A tiny programming language written in Java](./koi.svg)
 
-Koi is a small programming language with its own compiler, stack machine and step debugger. Run a five-hit combo, pause on the critical hit and see exactly how the computer gets from `damage * 2` to `28`.
+# Koi
 
-## Try it
+Koi is a small programming language written in Java. The example program calculates damage for five hits in a game. Run it once, change one number, then watch what happens to the third hit.
 
-Install a JDK 17 or newer, download this repository and open a terminal in its folder. No build tool or additional packages are required.
+## Run your first program
+
+1. [Download Koi](https://github.com/IchinoseLoki/koi/archive/refs/heads/main.zip) and unzip it. Open the folder that contains both `Koi.java` and `combo.koi`.
+2. Open a terminal **in that folder**. On Windows, click the File Explorer address bar, type `cmd` and press Enter. On macOS or Linux, open Terminal, type `cd` followed by a space, drag the folder into the window and press Enter.
+3. Run `java -version`. If Java is missing or older than 17, install the [Java 21 JDK](https://adoptium.net/temurin/releases/?version=21) for your system. Reopen the terminal in the same folder.
+
+Now run this one command.
 
 ```sh
 java Koi.java combo.koi
-java Koi.java --list combo.koi
+```
+
+You should see five lines.
+
+```text
+10
+12
+28
+16
+18
+```
+
+Why **28**? The third hit normally deals 14 damage. [Line 7 of the example](./combo.koi#L7) doubles it because every third hit is a critical hit.
+
+## Change the damage
+
+Open `combo.koi` in a text editor. Change `let power = 8;` to `let power = 10;`, save the file and run the same command again. The third hit now deals **32** damage. Set the power back to 8 before trying the debugger below.
+
+<details>
+<summary><strong>Watch the third hit happen one step at a time</strong></summary>
+
+```sh
 java Koi.java --step combo.koi
 ```
 
-The first command prints **10, 12, 28, 16, 18** on separate lines. The second lists the compiled instructions. In the debugger, type `b 7` and press Enter to run to line 7. Press Enter three more times to see the product on the stack.
+1. At the prompt, type `b 7` and press Enter. Koi runs until it reaches line 7.
+2. Press Enter three more times, one at a time. Watch the stack, the list of values Koi is working with. It changes from `[14]` to `[2, 14]` to `[28]`.
+3. Type `c` and press Enter to finish, or `q` to quit.
 
-| Instruction | Stack before execution | Effect |
-| --- | --- | --- |
-| `GET damage@2` | `[]` | Read damage from local slot 2 |
-| `CONST 2` | `[14]` | Push the multiplier |
-| `MUL` | `[2, 14]` | Replace both values with their product |
-| `PRINT` | `[28]` | Pop and print the result |
+For the full list of instructions, run `java Koi.java --list combo.koi`. To see each instruction as it runs, use `java Koi.java --trace combo.koi`. The trace goes to standard error, keeping the program's output separate.
 
-Type `c` to continue or `q` to quit. Use `--trace` instead of `--step` to write a full trace to standard error. Standard output contains only the program's results.
+</details>
 
-## Write a program
+<details>
+<summary><strong>Write a program from scratch</strong></summary>
 
-Save this as `sum.koi`, then run `java Koi.java sum.koi`. It prints 15.
+Save this as a plain text file named `sum.koi` next to `Koi.java`.
 
 ```text
 let n = 5;
@@ -37,22 +62,28 @@ while n > 0 {
 print total;
 ```
 
-- Declare variables with `let` and update them with `=`. Braces introduce a scope. A declaration can shadow a name from an outer scope.
-- Use `if`, `else` and `while` with braced bodies. Zero is false and every other integer is true.
-- Arithmetic uses signed 64-bit integers. Division truncates toward zero. Overflow and division by zero stop execution with a line and column.
-- Comparisons `== != < <= > >=` produce 0 or 1. Use parentheses to group expressions and `//` for comments.
+Run `java Koi.java sum.koi`. The loop adds 5 + 4 + 3 + 2 + 1 and prints `15`.
 
-## How it works
+Use `let` to create a variable and `=` to change it. Braces create a local scope. The conditions in `if` and `while` treat zero as false. Comparisons return 0 or 1. Use `//` for comments.
 
-The lexer records each token's position. A precedence-climbing parser emits instructions as it reads expressions. The compiler resolves variables to numbered slots, fills in forward jumps when a block ends and emits a backward jump for each loop. The virtual machine executes these instructions with an operand stack and independent local storage for each run.
+</details>
 
-Koi has no functions, strings or file operations in the language. The command line runner stops at one million instructions and limits parser nesting to 128 levels. These limits help catch accidental infinite loops. Only run source files you trust.
+<details>
+<summary><strong>Compiler details and tests</strong></summary>
 
-## Verify
+[Koi.java](./Koi.java) reads the source, turns expressions into instructions and runs them on a stack. Variables get numbered slots. Branches jump to an instruction and loops jump back to their condition.
+
+Koi uses signed 64-bit integers. Division rounds toward zero. Overflow and division by zero stop the program with a line and column. The runner allows up to one million instructions and 128 levels of parser nesting. The language has no strings, functions or file operations.
+
+Run these commands one at a time with the JDK installed. The test suite expects the original `combo.koi`.
 
 ```sh
 javac Koi.java KoiTest.java
 java KoiTest
 ```
 
-The tests cover arithmetic, branch targets, scopes, diagnostic locations, instruction limits, isolated runs and a scripted debugger session.
+A successful run prints `26 checks passed`.
+
+</details>
+
+**File not found?** Run `dir` on Windows or `ls` on macOS or Linux. If you only see a folder called `koi-main`, run `cd koi-main` first.
