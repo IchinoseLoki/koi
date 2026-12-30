@@ -1,10 +1,20 @@
-![Koi · A tiny programming language written in Java](./koi.svg)
-
 # Koi
+
+**[Run online →](https://ichinoseloki.github.io/koi/)** &nbsp; · &nbsp; **[Download ZIP ↓](https://github.com/IchinoseLoki/koi/archive/refs/heads/main.zip)**
+
+[![Koi · A tiny programming language written in Java](./koi.svg)](https://ichinoseloki.github.io/koi/)
 
 Koi is a small programming language written in Java. The example program calculates damage for five hits in a game. Run it once, change one number, then watch what happens to the third hit.
 
-## Run your first program
+## Run it in your browser
+
+1. [Open the Koi playground](https://ichinoseloki.github.io/koi/) and click **Run**. The third number is **28**.
+2. Change `let power = 8;` to `let power = 10;` and click **Run** again. The third number changes to **32**.
+3. Click **Reset**, then **Run to line** with line 7 selected. Click **Step** three times to see the stack reach `[28]`.
+
+The browser edition implements the Koi compiler and stack machine in JavaScript. It checks for 64-bit integer overflow and runs entirely in this tab. The ZIP includes the original Java implementation and the browser edition.
+
+## Run the Java version on your computer
 
 1. [Download Koi](https://github.com/IchinoseLoki/koi/archive/refs/heads/main.zip) and unzip it. Open the folder that contains both `Koi.java` and `combo.koi`.
 2. Open a terminal **in that folder**. On Windows, click the File Explorer address bar, type `cmd` and press Enter. On macOS or Linux, open Terminal, type `cd` followed by a space, drag the folder into the window and press Enter.
