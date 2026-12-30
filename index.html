@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Koi · Language playground</title>
+<style>
+:root{color-scheme:dark;--ink:#f4efe9;--muted:#b0abb9;--stroke:#39313f;--hot:#ffad79;--code:14px/1.65 ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0,#321f2c,transparent 54%),#100f17;color:var(--ink);font:15px/1.55 system-ui,sans-serif;min-height:100vh}
+main{max-width:1180px;margin:auto;padding:32px 4%}
+header,nav,.line,.brand,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.line,nav{justify-content:space-between}
+header{margin-bottom:26px}
+h1,h2,p,pre{margin:0}
+h1{letter-spacing:-.055em;font-size:34px;line-height:1.1}
+p,small,summary,label{color:var(--muted)}
+a{color:var(--hot);text-underline-offset:4px}
+a:hover{color:white}
+h2,.tag{font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:650}
+.tag{color:var(--hot)}
+button,select,input{border:1px solid #4b4051;border-radius:8px;background:#251f2c;color:inherit;padding:10px 13px;font:600 14px system-ui}
+button,select,summary{cursor:pointer}
+input{width:70px;padding:10px}
+button:hover,select:hover{border-color:var(--hot)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#run{background:var(--hot);color:#301b1d;border-color:transparent;min-width:90px}
+nav{margin:18px 0 14px}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+section{min-width:0;background:#181721;border-radius:14px;border:1px solid var(--stroke);overflow:hidden}
+.line{padding:13px 18px;border-bottom:1px solid var(--stroke);background:#211d29}
+#editor{display:grid;grid-template-columns:46px 1fr;background:#13131c;height:clamp(345px,47vh,650px);min-height:345px}
+#gutter,textarea{margin:0;padding:16px 12px;font:var(--code);tab-size:4;white-space:pre;border:0}
+#gutter{color:#948f9f;border-right:1px solid var(--stroke);text-align:right;overflow:hidden;user-select:none}
+textarea{resize:none;min-width:0;width:100%;height:100%;background:none;color:#ffe6cb;outline-offset:-3px!important}
+#result{padding:16px 18px;color:#91e1c5;min-height:145px;max-height:260px;overflow:auto;font:var(--code);white-space:pre-wrap;overflow-wrap:anywhere}
+#result.error{color:#ff968b}
+#state{padding:14px 18px;display:grid;gap:11px}
+#state small{display:block;font-size:12px}
+#state code{display:block;overflow-wrap:anywhere;color:#ffce94;font:var(--code)}
+.bottom{padding:10px 16px;border-top:1px solid var(--stroke);font-size:13px;color:var(--muted)}
+details{margin:18px 0;border:1px solid var(--stroke);border-radius:10px;background:#16151d;padding:14px 18px}
+#listing{max-height:270px;overflow:auto;font:var(--code);white-space:pre;margin-top:10px}
+footer{color:var(--muted);font-size:13px}
+@media(max-width:750px){main{padding:22px 14px}.grid{grid-template-columns:1fr}header{margin-bottom:14px}nav{gap:12px}#editor{height:344px}button,select{padding:9px 10px}.actions{gap:7px}}
+</style></head>
+<body><main>
+<header>
+<div class="brand">
+<svg width="59" height="60" viewBox="0 0 64 64" aria-hidden="true">
+<circle cx="32" cy="32" r="29" stroke="#a56159" fill="none"/>
+<path d="M42 6C59 15 48 34 25 42L9 38 20 48 18 60 28 46Q54 34 42 6" fill="#ff9156"/>
+<path d="M28 40Q25 28 34 20L47 29Q41 37 28 40" fill="#ffe6c3"/>
+<path d="M29 33Q15 33 20 22L32 26ZM43 31Q46 46 55 37L48 25" fill="#ec6a47"/>
+<circle cx="41" cy="15" r="2" fill="#261321"/>
+</svg>
+<div><h1>Koi</h1><p>Language playground</p></div>
+</div>
+<div class="actions"><a href="https://github.com/IchinoseLoki/koi">View source</a> · <a href="https://github.com/IchinoseLoki/koi/archive/refs/heads/main.zip">Download ZIP</a></div>
+</header>
+<p id="hint"></p>
+<nav aria-label="Program controls">
+<div class="actions">
+<button id="run">Run</button><button id="step">Step</button>
+<label>Line <input id="line" type="number" min="1" max="65536" value="7"></label>
+<button id="until">Run to line</button>
+</div>
+<div class="actions"><select aria-label="Example" id="example"><option>Five-hit combo</option><option>Sum a series</option><option>Fibonacci</option></select><button id="reset">Reset</button></div>
+</nav>
+<div class="grid">
+<section>
+<div class="line"><h2 id="file">combo.koi</h2><span class="tag">Source</span></div>
+<div id="editor"><pre id="gutter" aria-hidden="true"></pre><textarea aria-label="Koi source" id="source" maxlength="65536" wrap="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea></div>
+<div class="bottom">Ctrl / ⌘ + Enter to run · Use Step to execute one instruction.</div>
+</section>
+<section>
+<div class="line"><h2>Output</h2><span class="tag" id="status" role="status"></span></div>
+<pre id="result" tabindex="0"></pre>
+<div class="line"><h2>Debugger</h2><small id="count"></small></div>
+<div id="state">
+<div><small>Next instruction</small><code id="next"></code></div>
+<div><small>Stack · top first</small><code id="stack"></code></div>
+<div><small>Local slots</small><code id="locals"></code></div>
+</div></section>
+</div>
+<details><summary>Compiled instructions</summary><pre id="listing" tabindex="0"></pre></details>
+<footer>Programs run in this tab. Each run stops after one million instructions. The output panel shows the first 2,000 lines.</footer>
+</main>
+<script>
+// Browser implementation of Koi.java. Only Koi instructions can run here.
+const Koi = (() => {
+  const min = -(1n << 63n), max = (1n << 63n) - 1n;
+  const keywords = new Set(['let', 'print', 'if', 'else', 'while']);
+  const ops = new Map([
+    ['==',[1,'EQ']], ['!=',[1,'NE']], ['<',[2,'LT']], ['<=',[2,'LE']],
+    ['>',[2,'GT']], ['>=',[2,'GE']], ['+',[3,'ADD']], ['-',[3,'SUB']],
+    ['*',[4,'MUL']], ['/',[4,'DIV']], ['%',[4,'MOD']]
+  ]);
+  function fail(t, reason) {
+    throw Error(t.line + ':' + t.col + '  ' + reason);
+  }
+  function lex(s) {
+    const pattern = /[ \t]+|\n|\/\/[^\n]*|[A-Za-z_][A-Za-z0-9_]*|[0-9]+|==|!=|<=|>=|[-+*/%(){};=<>]/y;
+    const result = [];
+    let line = 1, col = 1;
+    s = s.replace(/\r\n?/g,'\n');
+    for (let i = 0; i < s.length;) {
+      pattern.lastIndex = i;
+      const m = pattern.exec(s);
+      if (!m) fail({line,col}, "unexpected character '" + s[i] + "'");
+      const text = m[0];
+      if (text === '\n') { line++; col = 1; }
+      else {
+        if (text.trim() && !text.startsWith('//')) result.push({text,line,col});
+        col += text.length;
+      }
+      i += text.length;
+    }
+    result.push({text:'<end>',line,col});
+    return result;
+  }
+  function compile(source) {
+    if (source.length > 65536) throw Error('Use a program of at most 65,536 characters.');
+    const tokens = lex(source), code = [], scopes = [new Map()], names = [];
+    let pos = 0, depth = 0;
+    const peek = () => tokens[pos];
+    const next = () => tokens[pos++];
+    const take = text => peek().text === text && Boolean(next());
+    function expect(text) {
+      if (!take(text)) fail(peek(), "expected '" + text + "', found '" + peek().text + "'");
+    }
+    function name() {
+      const t = peek();
+      if (keywords.has(t.text) || !/^[a-zA-Z_]\w*$/.test(t.text)) fail(t,'expected a variable name');
+      return next();
+    }
+    function slot(t) {
+      for (const scope of scopes) if (scope.has(t.text)) return scope.get(t.text);
+      fail(t,"undefined variable '" + t.text + "'");
+    }
+    function emit(op,token,value) { return code.push({op,token,value})-1; }
+    function patch(i) { code[i].value = code.length; }
+    function enter() { if (++depth > 128) fail(peek(),'nesting too deep'); }
+    function expression(level=1) {
+      enter();
+      const t = peek();
+      if (take('(')) { expression(); expect(')'); }
+      else if (take('-')) { expression(5); emit('NEG',t); }
+      else if (/^\d/.test(t.text)) {
+        const n = BigInt(next().text);
+        if (n > max) fail(t,'integer literal too large');
+        emit('CONST',t,n);
+      } else {
+        const id = name();
+        emit('GET',id,slot(id));
+      }
+      while (ops.has(peek().text)) {
+        const [p,op] = ops.get(peek().text);
+        if (p < level) break;
+        const token = next();
+        expression(p+1);
+        emit(op,token);
+      }
+      depth--;
+    }
+    function block() {
+      enter();
+      expect('{');
+      scopes.unshift(new Map());
+      while (!take('}')) {
+        if (peek().text === '<end>') fail(peek(),"expected '}'");
+        statement();
+      }
+      scopes.shift();
+      depth--;
+    }
+    function statement() {
+      const t = peek();
+      if (take('let')) {
+        const id = name();
+        if (scopes[0].has(id.text)) fail(id,"duplicate variable '" + id.text + "'");
+        expect('='); expression(); expect(';');
+        const index = names.push(id.text)-1;
+        scopes[0].set(id.text,index);
+        emit('SET',id,index);
+      } else if (take('print')) {
+        expression(); expect(';'); emit('PRINT',t);
+      } else if (take('if')) {
+        expression();
+        const other = emit('JZ',t);
+        block();
+        if (take('else')) {
+          const end = emit('JMP',t);
+          patch(other); block(); patch(end);
+        } else patch(other);
+      } else if (take('while')) {
+        const start = code.length;
+        expression();
+        const end = emit('JZ',t);
+        block(); emit('JMP',t,start); patch(end);
+      } else {
+        const id = name(), index = slot(id);
+        expect('='); expression(); expect(';');
+        emit('SET',id,index);
+      }
+    }
+    while (peek().text !== '<end>') statement();
+    emit('HALT',peek());
+    return {code,names};
+  }
+  const arithmetic = {
+    ADD:(a,b)=>a+b, SUB:(a,b)=>a-b, MUL:(a,b)=>a*b, DIV:(a,b)=>a/b, MOD:(a,b)=>a%b,
+    EQ:(a,b)=>BigInt(a===b), NE:(a,b)=>BigInt(a!==b), LT:(a,b)=>BigInt(a<b),
+    LE:(a,b)=>BigInt(a<=b), GT:(a,b)=>BigInt(a>b), GE:(a,b)=>BigInt(a>=b)
+  };
+  function create({code,names}) {
+    const stack = [], locals = [], output = [];
+    const vm = {code,names,stack,locals,output,pc:0,count:0,done:false,step};
+    function step() {
+      if (vm.done) return;
+      const {op,token,value} = code[vm.pc];
+      if (vm.count >= 1000000) fail(token,'instruction limit reached');
+      vm.count++;
+      vm.pc++;
+      switch (op) {
+        case 'HALT': vm.done=true; break;
+        case 'CONST': stack.push(value); break;
+        case 'GET': stack.push(locals[value]); break;
+        case 'SET': locals[value]=stack.pop(); break;
+        case 'PRINT': output.push(stack.pop()); break;
+        case 'JZ': if (stack.pop()===0n) vm.pc=value; break;
+        case 'JMP': vm.pc=value; break;
+        case 'NEG': stack.push(-stack.pop()); break;
+        default: {
+          const b=stack.pop(), a=stack.pop();
+          if (!b && op==='MOD') fail(token,'remainder by zero');
+          if (!b && op==='DIV') fail(token,'division by zero');
+          stack.push(arithmetic[op](a,b));
+        }
+      }
+      const top = stack[stack.length-1];
+      if (top !== undefined && (top < min || top > max)) fail(token,'integer overflow');
+    }
+    return vm;
+  }
+  function label({op,token,value}) {
+    return op + (op==='GET'||op==='SET' ? ' '+token.text+'@'+value : value===undefined ? '' : ' '+value);
+  }
+  return {compile,create,label};
+})();
+
+</script>
+<script>
+const $ = id=>document.getElementById(id);
+const source=$('source');
+const samples=[
+  ['combo.koi',7,'Change power from 8 to 10, then press Run. Watch what happens to the third hit.',"// A five-hit combo. Every third strike adds a critical bonus.\nlet hit = 1;\nlet power = 8;\nwhile hit <= 5 {\n    let damage = power + hit * 2;\n    if hit % 3 == 0 {\n        print damage * 2;\n    } else {\n        print damage;\n    }\n    hit = hit + 1;\n}\n"],
+  ['sum.koi',4,'Change n to add more numbers. Step through the loop to follow the running total.',
+   'let n = 5;\nlet total = 0;\nwhile n > 0 {\n    total = total + n;\n    n = n - 1;\n}\nprint total;'],
+  ['fibonacci.koi',5,'Each term is the sum of the previous two. Try printing 15 terms.',
+   'let n = 10;\nlet a = 0;\nlet b = 1;\nwhile n {\n    print a;\n    let next = a + b;\n    a = b;\n    b = next;\n    n = n - 1;\n}']
+];
+let vm;
+function clear(){
+  vm=null;
+  $('gutter').textContent=source.value.split('\n').map((_,i)=>i+1).join('\n');
+  $('gutter').scrollTop=source.scrollTop;
+  $('result').className='';
+  $('result').textContent='Press Run to see the output.';
+  $('status').textContent='Ready';
+  $('stack').textContent='[]';
+  for(const id of ['next','count','locals','listing'])$(id).textContent='—';
+}
+function reset(){
+  const [file,line,hint,text]=samples[$('example').selectedIndex];
+  source.value=text;
+  source.scrollTop=0;
+  $('file').textContent=file;
+  $('line').value=line;
+  $('hint').textContent=hint;
+  clear();
+}
+const row=(ins,i)=>String(i).padStart(4,'0')+'   L'+String(ins.token.line).padEnd(4)+'  '+Koi.label(ins);
+function update(){
+  const ins=vm.code[vm.pc];
+  $('status').textContent=vm.done?'Finished':'Paused';
+  $('result').textContent=vm.output.slice(0,2000).join('\n')+(vm.output.length>2000?'\n… output truncated':'') || (vm.done?'No output':'Waiting for print…');
+  $('count').textContent=vm.count.toLocaleString()+' instructions';
+  $('next').textContent=ins?row(ins,vm.pc):'Finished';
+  $('stack').textContent='['+vm.stack.slice().reverse().join(', ')+']';
+  $('locals').textContent=vm.locals.map((x,i)=>vm.names[i]+'@'+i+' = '+x).filter(Boolean).join('   ·   ') || '—';
+}
+function execute(mode){
+  const target=Number($('line').value);
+  if(mode==='until'&&(!Number.isInteger(target)||target<1||target>source.value.split('\n').length)){
+    $('status').textContent='Choose an existing line'; return;
+  }
+  try{
+    $('result').className='';
+    if(!vm||vm.done||mode==='run'){
+      clear();
+      vm=Koi.create(Koi.compile(source.value));
+      $('listing').textContent=vm.code.map(row).join('\n');
+    }
+    if(mode==='step')vm.step();
+    else{
+      if(mode==='until'&&vm.count&&vm.code[vm.pc].token.line===target)vm.step();
+      while(!vm.done&&(mode==='run'||vm.code[vm.pc].token.line!==target))vm.step();
+    }
+    update();
+    if(mode==='until'&&vm.done)$('status').textContent='Line not reached';
+  }catch(e){
+    const out=vm?vm.output.slice(0,2000).join('\n'):'';
+    clear();
+    $('result').className='error';
+    $('result').textContent=(out?out+'\n':'')+e.message;
+    $('status').textContent='Stopped';
+  }
+}
+source.oninput=clear;
+source.onscroll=()=>{$('gutter').scrollTop=source.scrollTop};
+source.onkeydown=e=>{
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();execute('run')}
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();source.setRangeText('    ',source.selectionStart,source.selectionEnd,'end');clear()}
+};
+for(const key of ['run','step','until'])$(key).onclick=()=>execute(key);
+$('example').onchange=$('reset').onclick=reset;
+reset();
+execute('run');
+</script>
+</body></html>
